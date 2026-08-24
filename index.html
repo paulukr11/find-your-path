@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Find Your Path | The Perry Group</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,500;9..144,600&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#101A22;
+    --bg-2:#16232D;
+    --paper:#FBF8F1;
+    --paper-2:#F1ECDD;
+    --ink:#1C2621;
+    --muted:#93A39B;
+    --muted-dark:#5C6E67;
+    --gold:#C99A4B;
+    --teal:#4F8A7B;
+    --rust:#A8603D;
+    --line: rgba(201,154,75,0.35);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(ellipse at 20% -10%, rgba(79,138,123,0.18), transparent 55%),
+      radial-gradient(ellipse at 90% 110%, rgba(168,96,61,0.14), transparent 55%),
+      var(--bg);
+    color:var(--paper);
+    font-family:'Inter', sans-serif;
+    min-height:100vh;
+    position:relative;
+    overflow-x:hidden;
+  }
+  /* decorative contour lines */
+  .contours{position:fixed; inset:0; z-index:0; opacity:0.5; pointer-events:none;}
+  .contours svg{width:100%; height:100%;}
+  .wrap{position:relative; z-index:1; max-width:640px; margin:0 auto; padding:48px 24px 80px;}
+
+  header.brand{display:flex; align-items:baseline; justify-content:space-between; margin-bottom:44px;}
+  .brand-mark{font-family:'IBM Plex Mono', monospace; font-size:11px; letter-spacing:0.14em; text-transform:uppercase; color:var(--gold);}
+  .brand-sub{font-family:'IBM Plex Mono', monospace; font-size:11px; letter-spacing:0.08em; color:var(--muted); text-align:right;}
+
+  .progress-row{display:flex; align-items:center; gap:12px; margin-bottom:28px; min-height:20px;}
+  .progress-track{flex:1; height:2px; background:rgba(255,255,255,0.12); position:relative; overflow:hidden; border-radius:2px;}
+  .progress-fill{height:100%; width:0%; transition:width .4s ease, background .3s ease;}
+  .progress-label{font-family:'IBM Plex Mono', monospace; font-size:11px; letter-spacing:0.06em; color:var(--muted); white-space:nowrap;}
+  .branch-chip{font-family:'IBM Plex Mono', monospace; font-size:10px; letter-spacing:0.08em; text-transform:uppercase; padding:3px 9px; border-radius:20px; border:1px solid var(--line); color:var(--gold); white-space:nowrap;}
+
+  .stage{min-height:340px;}
+  .card{
+    background: linear-gradient(180deg, var(--paper), var(--paper-2));
+    color:var(--ink);
+    border-radius:18px;
+    padding:38px 34px;
+    box-shadow: 0 24px 60px -20px rgba(0,0,0,0.55), 0 2px 0 rgba(255,255,255,0.4) inset;
+    animation: rise .45s cubic-bezier(.2,.9,.25,1);
+  }
+  @keyframes rise{from{opacity:0; transform:translateY(14px);} to{opacity:1; transform:translateY(0);}}
+  @media (prefers-reduced-motion: reduce){ .card{animation:none;} }
+
+  .eyebrow{font-family:'IBM Plex Mono', monospace; font-size:11px; letter-spacing:0.1em; text-transform:uppercase; color:var(--muted-dark); margin-bottom:10px;}
+  h1.question{font-family:'Fraunces', serif; font-weight:500; font-size:clamp(24px, 4vw, 32px); line-height:1.2; margin:0 0 14px;}
+  .info-note{font-size:14.5px; line-height:1.55; color:#4A5952; margin:0 0 22px; padding-left:14px; border-left:2px solid var(--gold);}
+
+  .options{display:flex; flex-direction:column; gap:10px; margin-top:6px;}
+  .opt-btn{
+    text-align:left;
+    font-family:'Inter', sans-serif;
+    font-size:15.5px;
+    font-weight:500;
+    color:var(--ink);
+    background:rgba(255,255,255,0.55);
+    border:1px solid rgba(28,38,33,0.12);
+    border-radius:12px;
+    padding:15px 18px;
+    cursor:pointer;
+    transition: background .15s ease, border-color .15s ease, transform .1s ease;
+  }
+  .opt-btn:hover{background:#fff; border-color:rgba(28,38,33,0.25);}
+  .opt-btn:active{transform:scale(0.995);}
+  .opt-btn:focus-visible{outline:2px solid var(--teal); outline-offset:2px;}
+
+  .nav-row{display:flex; justify-content:space-between; align-items:center; margin-top:22px;}
+  .back-link{font-family:'IBM Plex Mono', monospace; font-size:12px; letter-spacing:.04em; color:var(--muted); background:none; border:none; cursor:pointer; padding:6px 0;}
+  .back-link:hover{color:var(--paper);}
+
+  /* results */
+  .result-headline{font-family:'Fraunces', serif; font-weight:500; font-size:clamp(26px,5vw,36px); line-height:1.15; margin:0 0 16px;}
+  .result-body{font-size:16px; line-height:1.65; color:#38443E; margin:0 0 26px;}
+  .steps-label{font-family:'IBM Plex Mono', monospace; font-size:11px; letter-spacing:0.1em; text-transform:uppercase; color:var(--muted-dark); margin-bottom:12px;}
+  .steps{list-style:none; padding:0; margin:0 0 28px;}
+  .steps li{display:flex; gap:12px; padding:11px 0; border-top:1px solid rgba(28,38,33,0.1); font-size:15px; line-height:1.5;}
+  .steps li:first-child{border-top:none;}
+  .steps li::before{content:"→"; color:var(--rust); flex-shrink:0; font-weight:600;}
+  .cta-row{display:flex; flex-wrap:wrap; gap:10px; margin-top:8px;}
+  .cta{
+    font-family:'Inter', sans-serif; font-weight:600; font-size:14.5px;
+    padding:14px 20px; border-radius:10px; text-decoration:none; text-align:center;
+    display:inline-block; cursor:pointer; border:none;
+  }
+  .cta-primary{background:var(--ink); color:var(--paper);}
+  .cta-primary:hover{background:#2b3a33;}
+  .cta-secondary{background:transparent; color:var(--ink); border:1.5px solid rgba(28,38,33,0.3);}
+  .cta-secondary:hover{border-color:var(--ink);}
+  .start-over{display:block; margin-top:20px; font-family:'IBM Plex Mono', monospace; font-size:12px; color:var(--muted); background:none; border:none; cursor:pointer; text-decoration:underline; padding:0;}
+  .start-over:hover{color:var(--paper);}
+
+  footer{text-align:center; margin-top:40px; font-family:'IBM Plex Mono', monospace; font-size:10.5px; letter-spacing:.06em; color:var(--muted-dark);}
+</style>
+</head>
+<body>
+
+<div class="contours" aria-hidden="true">
+  <svg viewBox="0 0 640 900" preserveAspectRatio="xMidYMid slice">
+    <path d="M-20,120 C120,60 220,180 340,110 C460,40 560,140 680,90" fill="none" stroke="#C99A4B" stroke-width="1"/>
+    <path d="M-20,190 C110,140 230,250 350,180 C470,110 580,210 680,160" fill="none" stroke="#C99A4B" stroke-width="1"/>
+    <path d="M-20,700 C130,640 230,760 360,690 C480,630 580,730 680,680" fill="none" stroke="#4F8A7B" stroke-width="1"/>
+    <path d="M-20,770 C120,720 240,830 360,760 C480,700 580,800 680,750" fill="none" stroke="#4F8A7B" stroke-width="1"/>
+    <path d="M-20,830 C120,790 250,880 370,820 C490,760 590,850 680,810" fill="none" stroke="#A8603D" stroke-width="1"/>
+  </svg>
+</div>
+
+<div class="wrap">
+  <header class="brand">
+    <div class="brand-mark">The Perry Group</div>
+    <div class="brand-sub">Find Your Path</div>
+  </header>
+
+  <div class="progress-row" id="progressRow" style="display:none;">
+    <button class="back-link" id="backBtn" aria-label="Go back">&larr; back</button>
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    <span class="branch-chip" id="branchChip"></span>
+  </div>
+
+  <div class="stage" id="stage"></div>
+
+  <footer>Answers stay between you and Paul — nothing is stored anywhere else.</footer>
+</div>
+
+<script>
+/* ============ CONFIG — edit before sharing this link ============ */
+const CONFIG = {
+  agentName: "Paul Bailey",
+  brokerage: "The Perry Group",
+  email: "paul.bailey@theperry.group",
+  phoneDigits: "18016168394",
+};
+/* ================================================================= */
+
+const branchColor = { buyer: getVar('--teal'), seller: getVar('--rust'), both: getVar('--gold') };
+const branchLabel = { buyer: "Buyer path", seller: "Seller path", both: "Buyer + seller path" };
+function getVar(name){ return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+
+const NODES = {
+  start: {
+    eyebrow: "Let's find your path",
+    q: "What brings you here today?",
+    options: [
+      { label: "I'm looking to buy", next: "b_timeline", setTag: "buyer" },
+      { label: "I'm looking to sell", next: "s_timeline", setTag: "seller" },
+      { label: "Both — buying and selling", next: "x_timeline", setTag: "both" },
+    ]
+  },
+
+  // ---------- BUYER ----------
+  b_timeline: {
+    eyebrow: "Buyer path", q: "How soon are you hoping to move?",
+    info: "Timeline shapes everything from how urgently we search to what financing makes sense.",
+    key: "timeline",
+    options: [
+      { label: "Right away — under 3 months", value: "urgent", next: "b_financing" },
+      { label: "3 to 6 months", value: "soon", next: "b_financing" },
+      { label: "Just exploring for now", value: "exploring", next: "b_financing" },
+    ]
+  },
+  b_financing: {
+    eyebrow: "Buyer path", q: "Where are you at with financing?",
+    key: "financing",
+    options: [
+      { label: "Pre-approved and ready", value: "preapproved", next: "b_situation" },
+      { label: "Need to talk to a lender", value: "need_lender", next: "b_situation" },
+      { label: "Paying cash", value: "cash", next: "b_situation" },
+      { label: "Curious about lease-to-own or seller financing", value: "creative", next: "b_creative" },
+    ]
+  },
+  b_creative: {
+    eyebrow: "Buyer path", q: "Which creative option sounds most interesting?",
+    info: "These structures can help when credit or savings need more runway. Utah has specific legal considerations Paul will walk you through.",
+    key: "creativeType",
+    options: [
+      { label: "Lease with option to buy", value: "lease_option", next: "b_situation" },
+      { label: "Seller financing", value: "seller_financing", next: "b_situation" },
+      { label: "Not sure — explain the options", value: "unsure", next: "b_situation" },
+    ]
+  },
+  b_situation: {
+    eyebrow: "Buyer path", q: "Do you have a home to sell before you buy?",
+    key: "sellingToo",
+    options: [
+      { label: "Yes, I need to sell first", value: "yes", next: "b_type" },
+      { label: "No, I don't need to sell", value: "no", next: "b_type" },
+    ]
+  },
+  b_type: {
+    eyebrow: "Buyer path", q: "What are you picturing?",
+    info: "Paul works directly with several Utah builders — new construction often comes with incentives resale doesn't.",
+    key: "homeType",
+    options: [
+      { label: "An existing home", value: "existing", next: "RESULT" },
+      { label: "New construction", value: "new", next: "RESULT" },
+      { label: "Open to both", value: "either", next: "RESULT" },
+    ]
+  },
+
+  // ---------- SELLER ----------
+  s_timeline: {
+    eyebrow: "Seller path", q: "What's your timeline to sell?",
+    key: "timeline",
+    options: [
+      { label: "Need to sell ASAP", value: "urgent", next: "s_reason" },
+      { label: "Within the next 6 months", value: "soon", next: "s_reason" },
+      { label: "Just curious what it's worth", value: "exploring", next: "s_reason" },
+    ]
+  },
+  s_reason: {
+    eyebrow: "Seller path", q: "What's driving the move?",
+    key: "reason",
+    options: [
+      { label: "Upgrading to more space", value: "upsizing", next: "s_readiness" },
+      { label: "Downsizing", value: "downsizing", next: "s_readiness" },
+      { label: "Relocating out of the area", value: "relocating", next: "s_readiness" },
+      { label: "It's an investment property", value: "investment", next: "s_readiness" },
+    ]
+  },
+  s_readiness: {
+    eyebrow: "Seller path", q: "How's the home right now?",
+    info: "Condition changes pricing strategy more than almost anything else.",
+    key: "readiness",
+    options: [
+      { label: "Move-in ready", value: "ready", next: "s_buy_next" },
+      { label: "Needs some work", value: "needs_work", next: "s_buy_next" },
+      { label: "Not sure what it needs", value: "unsure", next: "s_buy_next" },
+    ]
+  },
+  s_buy_next: {
+    eyebrow: "Seller path", q: "Are you buying your next place too?",
+    key: "buyingToo",
+    options: [
+      { label: "Yes", value: "yes", next: "RESULT" },
+      { label: "No — renting or staying put", value: "no", next: "RESULT" },
+      { label: "Not sure yet", value: "unsure", next: "RESULT" },
+    ]
+  },
+
+  // ---------- BOTH ----------
+  x_timeline: {
+    eyebrow: "Buyer + seller path", q: "How soon are you hoping to move?",
+    key: "timeline",
+    options: [
+      { label: "Right away — under 3 months", value: "urgent", next: "x_financing" },
+      { label: "3 to 6 months", value: "soon", next: "x_financing" },
+      { label: "Just exploring for now", value: "exploring", next: "x_financing" },
+    ]
+  },
+  x_financing: {
+    eyebrow: "Buyer + seller path", q: "Where are you at with financing for the next place?",
+    key: "financing",
+    options: [
+      { label: "Pre-approved and ready", value: "preapproved", next: "x_reason" },
+      { label: "Need to talk to a lender", value: "need_lender", next: "x_reason" },
+      { label: "Paying cash", value: "cash", next: "x_reason" },
+      { label: "Curious about lease-to-own or seller financing", value: "creative", next: "x_creative" },
+    ]
+  },
+  x_creative: {
+    eyebrow: "Buyer + seller path", q: "Which creative option sounds most interesting?",
+    info: "These structures can help bridge the gap between selling and buying. Paul will walk you through the Utah specifics.",
+    key: "creativeType",
+    options: [
+      { label: "Lease with option to buy", value: "lease_option", next: "x_reason" },
+      { label: "Seller financing", value: "seller_financing", next: "x_reason" },
+      { label: "Not sure — explain the options", value: "unsure", next: "x_reason" },
+    ]
+  },
+  x_reason: {
+    eyebrow: "Buyer + seller path", q: "What's driving the move?",
+    key: "reason",
+    options: [
+      { label: "Upgrading to more space", value: "upsizing", next: "x_readiness" },
+      { label: "Downsizing", value: "downsizing", next: "x_readiness" },
+      { label: "Relocating out of the area", value: "relocating", next: "x_readiness" },
+    ]
+  },
+  x_readiness: {
+    eyebrow: "Buyer + seller path", q: "How's your current home right now?",
+    info: "Condition changes pricing strategy more than almost anything else.",
+    key: "readiness",
+    options: [
+      { label: "Move-in ready", value: "ready", next: "x_type" },
+      { label: "Needs some work", value: "needs_work", next: "x_type" },
+      { label: "Not sure what it needs", value: "unsure", next: "x_type" },
+    ]
+  },
+  x_type: {
+    eyebrow: "Buyer + seller path", q: "What are you picturing for the next home?",
+    info: "Paul works directly with several Utah builders — new construction often comes with incentives resale doesn't.",
+    key: "homeType",
+    options: [
+      { label: "An existing home", value: "existing", next: "RESULT" },
+      { label: "New construction", value: "new", next: "RESULT" },
+      { label: "Open to both", value: "either", next: "RESULT" },
+    ]
+  },
+};
+
+// ---------- phrase banks ----------
+const PH = {
+  timeline: { urgent:"you're aiming to move within three months", soon:"you're working toward a three-to-six month window", exploring:"you're still exploring, no rush yet" },
+  timelineSell: { urgent:"you need this sold quickly", soon:"you're targeting the next six months", exploring:"you're mainly curious what it's worth right now" },
+  financing: { preapproved:"you're pre-approved and ready to write offers", need_lender:"you'll want a strong lender relationship lined up before touring", cash:"paying cash gives you real leverage in negotiations", creative:"you're open to a creative structure like a lease-option or seller financing" },
+  situation: { yes:"and we'll need to coordinate selling your current place alongside the search", no:"and you're free to focus on the search without a sale to coordinate" },
+  homeType: { existing:"existing homes", new:"new construction", either:"either existing or new construction" },
+  reason: { upsizing:"more space", downsizing:"a smaller, simpler footprint", relocating:"a move out of the area", investment:"an investment strategy" },
+  readiness: { ready:"move-in ready", needs_work:"could use some work before listing", unsure:"somewhere in between" },
+  buyingToo: { yes:"and you're buying your next place at the same time", no:"and you'll rent or stay put afterward", unsure:"and you're still deciding what's next" },
+};
+
+function friendlyAnswerList(a) {
+  // Turns raw {key:value} answers back into the human-readable button labels
+  // the visitor actually clicked, by looking them up in NODES.
+  return Object.entries(a).map(([k, v]) => {
+    for (const node of Object.values(NODES)) {
+      if (node.key === k) {
+        const opt = node.options.find(o => o.value === v);
+        if (opt) return opt.label;
+      }
+    }
+    return `${k}: ${v}`;
+  });
+}
+
+function buildResult(a, tag) {
+  let headline, paragraph, bullets = [];
+
+  if (tag === "buyer") {
+    headline = "Your buying path";
+    paragraph = `Based on your answers, ${PH.timeline[a.timeline]}, and ${PH.financing[a.financing]}. `+
+      `You're looking at ${PH.homeType[a.homeType]}, ${PH.situation[a.sellingToo]}.`;
+    if (a.financing === "need_lender") bullets.push("Connect with a trusted local lender for pre-approval");
+    if (a.financing === "creative") bullets.push(`Walk through ${a.creativeType === "lease_option" ? "lease-option" : a.creativeType === "seller_financing" ? "seller financing" : "creative financing"} structures in detail`);
+    if (a.sellingToo === "yes") bullets.push("Get a current value estimate on your existing home");
+    if (a.homeType === "new" || a.homeType === "either") bullets.push("Tour a few of Paul's builder partner communities");
+    bullets.push(a.timeline === "urgent" ? "Set up same-day search alerts so nothing slips by" : "Set up a tailored search with real-time alerts");
+  }
+
+  if (tag === "seller") {
+    headline = "Your selling path";
+    paragraph = `Based on your answers, ${PH.timelineSell[a.timeline]}, moving because of ${PH.reason[a.reason]}. `+
+      `The home is ${PH.readiness[a.readiness]}, ${PH.buyingToo[a.buyingToo]}.`;
+    bullets.push(a.readiness === "needs_work" ? "Walk through quick wins that boost value before listing" : "Get a data-backed pricing strategy for today's market");
+    if (a.buyingToo === "yes") bullets.push("Line up financing on your next place so offers can be timed together");
+    if (a.reason === "relocating") bullets.push("Coordinate a timeline that works across the move");
+    bullets.push(a.timeline === "urgent" ? "Get your home market-ready on a fast-track timeline" : "Build a listing plan around your target date");
+  }
+
+  if (tag === "both") {
+    headline = "Your buying + selling path";
+    paragraph = `Based on your answers, ${PH.timeline[a.timeline]}, and ${PH.financing[a.financing]}. `+
+      `On the sell side, you're moving because of ${PH.reason[a.reason]}, and the current home is ${PH.readiness[a.readiness]}. `+
+      `You're picturing ${PH.homeType[a.homeType]} next.`;
+    bullets.push("Build a combined timeline so the sale and purchase line up");
+    if (a.financing === "need_lender") bullets.push("Connect with a lender to see what the sale proceeds unlock");
+    if (a.financing === "creative") bullets.push("Explore whether a lease-option or seller financing bridges the gap");
+    bullets.push(a.readiness === "needs_work" ? "Walk through quick wins that boost your current home's value" : "Get a pricing strategy for your current home");
+    if (a.homeType === "new" || a.homeType === "either") bullets.push("Tour builder partner communities that fit a coordinated timeline");
+  }
+
+  return { headline, paragraph, bullets };
+}
+
+// ---------- state machine ----------
+let history = ["start"];
+let answers = {};
+let tag = null;
+
+const stage = document.getElementById("stage");
+const progressRow = document.getElementById("progressRow");
+const progressFill = document.getElementById("progressFill");
+const branchChip = document.getElementById("branchChip");
+const backBtn = document.getElementById("backBtn");
+
+backBtn.addEventListener("click", goBack);
+
+function goBack(){
+  if (history.length <= 1) return;
+  const leavingId = history.pop();
+  const node = NODES[leavingId];
+  if (node && node.key) delete answers[node.key];
+  render(history[history.length - 1]);
+}
+
+function selectOption(opt, nodeKey){
+  if (opt.setTag) tag = opt.setTag;
+  if (nodeKey && opt.value !== undefined) answers[nodeKey] = opt.value;
+  if (opt.next === "RESULT") {
+    history.push("RESULT");
+    renderResult();
+  } else {
+    history.push(opt.next);
+    render(opt.next);
+  }
+}
+
+function render(nodeId){
+  const node = NODES[nodeId];
+  const isStart = nodeId === "start";
+  progressRow.style.display = isStart ? "none" : "flex";
+
+  if (!isStart) {
+    const answeredCount = history.filter(id => id !== "start" && id !== "RESULT").length;
+    const pct = Math.min(100, (answeredCount / 5) * 100);
+    progressFill.style.width = pct + "%";
+    progressFill.style.background = branchColor[tag] || getVar('--gold');
+    branchChip.textContent = branchLabel[tag] || "";
+    branchChip.style.borderColor = branchColor[tag];
+    branchChip.style.color = branchColor[tag];
+  }
+  backBtn.style.visibility = history.length > 1 ? "visible" : "hidden";
+
+  const infoHtml = node.info ? `<p class="info-note">${node.info}</p>` : "";
+  const optsHtml = node.options.map(opt =>
+    `<button class="opt-btn" data-idx="${node.options.indexOf(opt)}">${opt.label}</button>`
+  ).join("");
+
+  stage.innerHTML = `
+    <div class="card">
+      <div class="eyebrow">${node.eyebrow}</div>
+      <h1 class="question">${node.q}</h1>
+      ${infoHtml}
+      <div class="options">${optsHtml}</div>
+    </div>
+  `;
+
+  stage.querySelectorAll(".opt-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const opt = node.options[parseInt(btn.dataset.idx, 10)];
+      selectOption(opt, node.key);
+    });
+  });
+}
+
+function renderResult(){
+  progressRow.style.display = "flex";
+  progressFill.style.width = "100%";
+  progressFill.style.background = branchColor[tag];
+  branchChip.textContent = branchLabel[tag];
+  branchChip.style.borderColor = branchColor[tag];
+  branchChip.style.color = branchColor[tag];
+  backBtn.style.visibility = "visible";
+
+  const r = buildResult(answers, tag);
+  const bulletsHtml = r.bullets.map(b => `<li>${b}</li>`).join("");
+
+  const summaryLines = Object.entries(answers).map(([k,v]) => `${k}: ${v}`).join("%0D%0A");
+  const mailSubject = encodeURIComponent(`My path — via Find Your Path`);
+  const mailBody = encodeURIComponent(
+    `Hi ${CONFIG.agentName},\n\nHere's what I answered on the path finder:\n\n` +
+    Object.entries(answers).map(([k,v]) => `- ${k}: ${v}`).join("\n") +
+    `\n\nLooking forward to talking it through.`
+  );
+  const mailtoHref = `mailto:${CONFIG.email}?subject=${mailSubject}&body=${mailBody}`;
+
+  const smsBody = encodeURIComponent(
+    `Hi ${CONFIG.agentName.split(" ")[0]}, here's what I answered on the path finder — ` +
+    friendlyAnswerList(answers).join("; ") +
+    `. Looking forward to talking it through.`
+  );
+  // "?&" (rather than a plain "?" or "&") is a widely-used cross-platform
+  // trick that preloads the message body on both iOS and Android SMS apps.
+  const smsHref = `sms:${CONFIG.phoneDigits}?&body=${smsBody}`;
+
+  stage.innerHTML = `
+    <div class="card">
+      <div class="eyebrow">Your results</div>
+      <h1 class="result-headline">${r.headline}</h1>
+      <p class="result-body">${r.paragraph}</p>
+      <div class="steps-label">Recommended next steps</div>
+      <ul class="steps">${bulletsHtml}</ul>
+      <div class="cta-row">
+        <a class="cta cta-primary" href="${mailtoHref}">Email ${CONFIG.agentName} my answers</a>
+        <a class="cta cta-secondary" href="${smsHref}">Text ${CONFIG.agentName.split(" ")[0]}</a>
+      </div>
+      <button class="start-over" id="startOverBtn">Start over</button>
+    </div>
+  `;
+  document.getElementById("startOverBtn").addEventListener("click", () => {
+    history = ["start"]; answers = {}; tag = null; render("start");
+  });
+}
+
+render("start");
+</script>
+</body>
+</html>
